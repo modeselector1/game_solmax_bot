@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Цветочная Ваза</title>
+    <!-- Подключаем библиотеку Telegram Web App -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #e0f7fa;
+            font-family: Arial, sans-serif;
+            touch-action: none; /* Отключаем скролл на телефоне */
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        #score-board {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #006064;
+            z-index: 10;
+        }
+        #flower {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            font-size: 40px;
+            text-align: center;
+            line-height: 40px;
+            top: -50px;
+        }
+        #vase {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 60px;
+            text-align: center;
+            line-height: 80px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="score-board">Счет: <span id="score">0</span></div>
+        <!-- Используем эмодзи для простоты -->
+        <div id="flower">🌸</div> 
+        <div id="vase">🏺</div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Разворачиваем на весь экран
+
+        const flower = document.getElementById('flower');
+        const vase = document.getElementById('vase');
+        const scoreElement = document.getElementById('score');
+        const container = document.getElementById('game-container');
+
+        let score = 0;
+        let flowerY = -50;
+        let flowerX = Math.random() * (window.innerWidth - 40);
+        let speed = 3; // Скорость падения
+        
+        let gameInterval;
+
+        // Управление вазой (касание и перемещение по экрану)
+        container.addEventListener('touchmove', (e) => {
+            let touchX = e.touches[0].clientX;
+            // Ограничиваем выход вазы за экран
+            let vaseX = Math.max(40, Math.min(window.innerWidth - 40, touchX));
+            vase.style.left = vaseX + 'px';
+        });
+
+        // Альтернативное управление для ПК (мышью)
+        container.addEventListener('mousemove', (e) => {
+            let mouseX = e.clientX;
+            let vaseX = Math.max(40, Math.min(window.innerWidth - 40, mouseX));
+            vase.style.left = vaseX + 'px';
+        });
+
+        function updateGame() {
+            flowerY += speed;
+            flower.style.top = flowerY + 'px';
+            flower.style.left = flowerX + 'px';
+
+            // Получаем координаты вазы и цветка для проверки столкновения
+            const vaseRect = vase.getBoundingClientRect();
+            const flowerRect = flower.getBoundingClientRect();
+
+            // Проверка, пойман ли цветок (столкновение)
+            if (
+                flowerRect.bottom >= vaseRect.top + 20 && 
+                flowerRect.top <= vaseRect.bottom &&
+                flowerRect.right >= vaseRect.left &&
+                flowerRect.left <= vaseRect.right
+            ) {
+                // Цветок пойман
+                score++;
+                scoreElement.innerText = score;
+                resetFlower();
+                // Немного увеличиваем скорость с каждым пойманным цветком
+                speed += 0.2; 
+                tg.HapticFeedback.impactOccurred('light'); // Вибрация в Telegram
+            }
+
+            // Проверка, упал ли цветок мимо
+            if (flowerY > window.innerHeight) {
+                resetFlower();
+                tg.HapticFeedback.notificationOccurred('error');
+                // Можно добавить логику окончания игры или сброса счета
+                score = 0;
+                speed = 3;
+                scoreElement.innerText = score;
+            }
+        }
+
+        function resetFlower() {
+            flowerY = -50;
+            flowerX = Math.random() * (window.innerWidth - 40);
+            
+            // Чередуем разные цветы
+            const flowers = ['🌸', '🌻', '🌷', '🌹', '🌺'];
+            flower.innerText = flowers[Math.floor(Math.random() * flowers.length)];
+        }
+
+        // Запуск игрового цикла (примерно 60 кадров в секунду)
+        gameInterval = setInterval(updateGame, 16);
+    </script>
+</body>
+</html>
